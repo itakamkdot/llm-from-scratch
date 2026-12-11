@@ -2,7 +2,7 @@
 
 A practical, English-language course using Python and PyTorch. Start with a character-level bigram and progressively build toward a GPT-style Transformer.
 
-**Current release:** lessons 01–16, through learned positional embeddings. Attention and the Transformer are planned, not implemented yet.
+**Current release:** lessons 01–44. Build a causal decoder-only GPT from scratch, then explore dataset training, BPE, evaluation and a toy instruction-tuned chat interface.
 
 ## Setup
 
@@ -13,9 +13,11 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Run all commands from the repository root, with the virtual environment active. In PyCharm, use the existing `.venv/bin/python` interpreter. CPU is sufficient for every current lesson; the setup script checks MPS support on Apple Silicon.
+Run all commands from the repository root, with the virtual environment active. In PyCharm, use the existing `.venv/bin/python` interpreter. CPU is sufficient for the default demonstrations; lesson 38 also supports MPS and CUDA.
 
 ## Course
+
+### Lessons 01–16 — Foundations, Bigram and Embeddings
 
 Each lesson has its own English-language PDF with theory, mathematics, runnable code, interpretation and an experiment. Read the PDFs in order and run the matching Python modules from the repository root.
 
@@ -40,10 +42,69 @@ Each lesson has its own English-language PDF with theory, mathematics, runnable 
 
 Lessons 09 and 10 require the checkpoint produced by lesson 08. Lesson 15 requires the checkpoint from lesson 14. The interactive scripts expect one character from the course vocabulary. Model checkpoints are intentionally ignored by Git.
 
-## Next modules (planned)
+### Module 4 — Self-Attention
 
-- Self-attention: context windows, Q/K/V, causal masks, scaled dot-product attention, multi-head attention.
-- Transformer: feed-forward layers, activations, residual connections, layer normalization and GPT architecture.
-- Mini-GPT training: real datasets, batches, validation, AdamW, MPS, improved tokenization and generation controls.
+| Lesson (PDF) | Python source | Run from the repository root |
+|---|---|---|
+| [17. Context Window](docs/lesson_17_context_window.pdf) | [Python](lessons/lesson_17_context_window.py) | `python -m lessons.lesson_17_context_window` |
+| [18. Context Aggregation](docs/lesson_18_context_aggregation.pdf) | [Python](lessons/lesson_18_context_aggregation.py) | `python -m lessons.lesson_18_context_aggregation` |
+| [19. Dot Product and Similarity](docs/lesson_19_dot_product.pdf) | [Python](lessons/lesson_19_dot_product.py) | `python -m lessons.lesson_19_dot_product` |
+| [20. Query, Key and Value](docs/lesson_20_query_key_value.pdf) | [Python](lessons/lesson_20_query_key_value.py) | `python -m lessons.lesson_20_query_key_value` |
+| [21. Attention Scores](docs/lesson_21_attention_scores.pdf) | [Python](lessons/lesson_21_attention_scores.py) | `python -m lessons.lesson_21_attention_scores` |
+| [22. Causal Masking](docs/lesson_22_causal_masking.pdf) | [Python](lessons/lesson_22_causal_masking.py) | `python -m lessons.lesson_22_causal_masking` |
+| [23. Scaled Dot-Product Attention](docs/lesson_23_scaled_attention.pdf) | [Python](lessons/lesson_23_scaled_attention.py) | `python -m lessons.lesson_23_scaled_attention` |
+| [24. Multi-Head Attention](docs/lesson_24_multi_head_attention.pdf) | [Python](lessons/lesson_24_multi_head_attention.py) | `python -m lessons.lesson_24_multi_head_attention` |
 
-The examples fit a tiny training phrase and are not a production LLM. Numeric output may differ across PyTorch versions and hardware.
+### Module 5 — Transformer Architecture
+
+| Lesson (PDF) | Python source | Run from the repository root |
+|---|---|---|
+| [25. Feed-Forward Neural Networks](docs/lesson_25_feed_forward.pdf) | [Python](lessons/lesson_25_feed_forward.py) | `python -m lessons.lesson_25_feed_forward` |
+| [26. Activation Functions: ReLU and GELU](docs/lesson_26_activations.pdf) | [Python](lessons/lesson_26_activations.py) | `python -m lessons.lesson_26_activations` |
+| [27. Residual Connections](docs/lesson_27_residual_connections.pdf) | [Python](lessons/lesson_27_residual_connections.py) | `python -m lessons.lesson_27_residual_connections` |
+| [28. Layer Normalization](docs/lesson_28_layer_normalization.pdf) | [Python](lessons/lesson_28_layer_normalization.py) | `python -m lessons.lesson_28_layer_normalization` |
+| [29. Dropout](docs/lesson_29_dropout.pdf) | [Python](lessons/lesson_29_dropout.py) | `python -m lessons.lesson_29_dropout` |
+| [30. Building a Transformer Block](docs/lesson_30_transformer_block.pdf) | [Python](lessons/lesson_30_transformer_block.py) | `python -m lessons.lesson_30_transformer_block` |
+| [31. Stacking Transformer Blocks](docs/lesson_31_stacking_blocks.pdf) | [Python](lessons/lesson_31_stacking_blocks.py) | `python -m lessons.lesson_31_stacking_blocks` |
+| [32. Building Our GPT Model](docs/lesson_32_gpt_model.pdf) | [Python](lessons/lesson_32_gpt_model.py) | `python -m lessons.lesson_32_gpt_model` |
+| [33. Training and Generating Text with GPT](docs/lesson_33_train_gpt.pdf) | [Python](lessons/lesson_33_train_gpt.py) | `python -m lessons.lesson_33_train_gpt` |
+
+### Module 6 — Training and Optimization
+
+| Lesson (PDF) | Python source | Run from the repository root |
+|---|---|---|
+| [34. Working with Real Datasets](docs/lesson_34_datasets.pdf) | [Python](lessons/lesson_34_datasets.py) | `python -m lessons.lesson_34_datasets` |
+| [35. Training and Validation Splits](docs/lesson_35_validation_split.pdf) | [Python](lessons/lesson_35_validation_split.py) | `python -m lessons.lesson_35_validation_split` |
+| [36. Batch Training](docs/lesson_36_batch_training.pdf) | [Python](lessons/lesson_36_batch_training.py) | `python -m lessons.lesson_36_batch_training` |
+| [37. Adam and AdamW Optimizers](docs/lesson_37_adamw.pdf) | [Python](lessons/lesson_37_adamw.py) | `python -m lessons.lesson_37_adamw` |
+| [38. GPU Acceleration and Dataset Training](docs/lesson_38_gpu_training.pdf) | [Python](lessons/lesson_38_gpu_training.py) | `python -m lessons.lesson_38_gpu_training` |
+| [39. Advanced Tokenization: Byte-Pair Encoding](docs/lesson_39_bpe.pdf) | [Python](lessons/lesson_39_bpe.py) | `python -m lessons.lesson_39_bpe` |
+| [40. Hyperparameters and Model Scaling](docs/lesson_40_model_scaling.pdf) | [Python](lessons/lesson_40_model_scaling.py) | `python -m lessons.lesson_40_model_scaling` |
+| [41. Temperature, Top-K and Top-P Sampling](docs/lesson_41_sampling.pdf) | [Python](lessons/lesson_41_sampling.py) | `python -m lessons.lesson_41_sampling` |
+| [42. Model Evaluation and Overfitting](docs/lesson_42_model_evaluation.pdf) | [Python](lessons/lesson_42_model_evaluation.py) | `python -m lessons.lesson_42_model_evaluation` |
+| [43. Instruction Fine-Tuning](docs/lesson_43_instruction_tuning.pdf) | [Python](lessons/lesson_43_instruction_tuning.py) | `python -m lessons.lesson_43_instruction_tuning` |
+| [44. Building a Chat Interface](docs/lesson_44_chat_interface.pdf) | [Python](lessons/lesson_44_chat_interface.py) | `python -m lessons.lesson_44_chat_interface --demo` |
+
+## Dataset training and chat
+
+The bundled `data/excerpt.txt` is a short public-domain excerpt, suitable only for an offline smoke test. To train on your own legally usable UTF-8 text:
+
+```bash
+python -m lessons.lesson_38_gpu_training --text /path/to/book.txt --steps 200 --device auto
+```
+
+Use `--device cpu` or `--device mps` to select the device explicitly. The default training example writes `checkpoints/mini_gpt.pt`. Lesson 39 is a separate BPE experiment; existing character-level checkpoints are not compatible with BPE token IDs.
+
+For the toy chat model, run these commands in order:
+
+```bash
+python -m lessons.lesson_43_instruction_tuning
+python -m lessons.lesson_44_chat_interface --demo
+python -m lessons.lesson_44_chat_interface
+```
+
+Lesson 43 pretrains a separate model on tiny factual text and fine-tunes four question-answer pairs. Lesson 44 loads its checkpoint; it is a single-turn terminal demo, not a general-purpose assistant. Never rely on it for factual answers. Generated checkpoints are intentionally excluded from Git. Numerical results vary by backend and PyTorch version.
+
+## Verification
+
+All 28 new scripts (17–44) were smoke-tested on CPU with PyTorch 2.10.0; lesson 44 was run with `--demo` after lesson 43. MPS and CUDA were not tested. No pretrained model weights or external AI APIs are used.
