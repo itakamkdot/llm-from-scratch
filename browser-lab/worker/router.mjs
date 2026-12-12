@@ -11,7 +11,7 @@ export default {
       'Cross-Origin-Embedder-Policy': isolation,
       'Cross-Origin-Resource-Policy': 'same-origin',
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer'
+      'Referrer-Policy': 'strict-origin-when-cross-origin'
     });
     if (!['GET','HEAD'].includes(request.method)) {
       headers.set('Allow', 'GET, HEAD');
