@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An interactive Python companion to Building an LLM from Scratch. Run small experiments from tokenization to transformers in your browser.">
+<title>LLM from Scratch Lab</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<a href="#lesson" class="skip">Skip to lesson</a>
+<header class="mast">
+  <div class="identity"><span class="mark" aria-hidden="true">λ</span><div><strong>LLM from Scratch</strong><span>Interactive lab</span></div></div>
+  <div class="mastRight"><span id="runtime" class="badge">Runs on this device</span><a href="https://github.com/javixeneize/llm-from-scratch" target="_blank" rel="noopener noreferrer">Original course</a></div>
+</header>
+<div class="workspace">
+<aside class="sidebar">
+  <details id="nav" open>
+    <summary>Course outline</summary>
+    <div class="nav-head"><label for="search">Course outline</label><span id="tally"></span></div>
+    <progress id="progress" max="44" value="0" aria-label="Course progress"></progress>
+    <input type="search" id="search" placeholder="Find a lesson">
+    <nav id="outline" aria-label="Course lessons"></nav>
+  </details>
+</aside>
+<main id="lesson" tabindex="-1">
+  <p class="eyebrow" id="crumb">BROWSER PYTHON LAB</p>
+  <h1 id="title">Loading the course…</h1>
+  <p id="concept" class="concept"></p>
+  <div class="exercise"><strong>Try this</strong><p id="exercise"></p></div>
+  <div class="lab">
+    <div class="lab-head"><div><strong>Playground</strong><span id="filename">experiment.py</span></div><label class="mode">Runtime
+      <select id="mode"><option value="auto">Auto: WebContainer first</option><option value="wc">WebContainer only</option><option value="worker">Python worker (fallback)</option></select></label></div>
+    <div class="editor-wrap"><label for="editor" class="sr">Editable Python code</label><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-describedby="hint"></textarea></div>
+    <div class="actions"><button id="run" class="primary" type="button">Run Python</button><button id="stop" type="button" disabled>Stop</button><button id="reset" type="button">Reset code</button><span id="hint">Ctrl/⌘ + Enter to run</span></div>
+    <section class="terminal" aria-label="Python output"><div class="terminal-head"><strong>Output</strong><span id="status" role="status">Ready</span></div><pre id="output" tabindex="0">Run the code to see its output here.</pre></section>
+  </div>
+  <footer class="lesson-foot"><a id="pdf" target="_blank" rel="noopener noreferrer">Read the original lesson PDF</a><div class="prevnext"><button id="prev" type="button">Previous</button><button id="next" type="button">Next lesson</button></div></footer>
+  <p class="note">Independent browser exercises aligned with the English course by <a href="https://github.com/javixeneize" target="_blank" rel="noopener noreferrer">javixeneize</a>. The browser labs use tiny CPU-sized Python examples, not the original PyTorch or GPU workloads. Code and progress stay on this device. The browser loads the runtime on first run; there is nothing to install.</p>
+</main>
+</div>
+</body>
+</html>

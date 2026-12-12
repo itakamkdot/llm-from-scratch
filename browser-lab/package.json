@@ -1,0 +1,10 @@
+{
+  "name": "llm-from-scratch-browser-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && python3 scripts/check_labs.py && node --test scripts/worker.test.mjs",
+    "dev": "node scripts/dev.mjs"
+  }
+}

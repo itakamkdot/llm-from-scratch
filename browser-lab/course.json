@@ -1,0 +1,398 @@
+[
+  {
+    "id": 1,
+    "title": "Environment Setup",
+    "group": "Foundations & Bigram",
+    "concept": "This lab is running real Python. Use the console and an assertion to check what the interpreter can do before writing a model.",
+    "task": "Change the text to three lines and add an assertion for their count.",
+    "code": "import sys\ntext = \"one token at a time\"\nprint(\"Python\", sys.version.split()[0])\nprint(\"Words:\", text.split())\nassert len(text.split()) == 5\nprint(\"Interpreter check passed.\")\n",
+    "pdf": "docs/lesson_01_setup.pdf"
+  },
+  {
+    "id": 2,
+    "title": "Character-Level Tokenization",
+    "group": "Foundations & Bigram",
+    "concept": "A character tokenizer assigns a stable integer to each distinct character; order and spacing should survive a round trip.",
+    "task": "Add an emoji or accented letter to TEXT and inspect how the vocabulary changes.",
+    "code": "TEXT = \"moon café, moon\"\nvocab = sorted(set(TEXT))\nencode = {ch:i for i,ch in enumerate(vocab)}\nids = [encode[ch] for ch in TEXT]\nrestored = \"\".join(vocab[i] for i in ids)\nprint(\"Vocabulary:\", encode)\nprint(\"Token IDs:\", ids)\nprint(\"Decoded:\", restored)\nassert restored == TEXT\n",
+    "pdf": "docs/lesson_02_tokenizer.pdf"
+  },
+  {
+    "id": 3,
+    "title": "Preparing Training Data",
+    "group": "Foundations & Bigram",
+    "concept": "Training examples are offset copies: each target is the next token after the token at the same position in the input window.",
+    "task": "Set WIDTH to 5. Explain why there are fewer valid training windows.",
+    "code": "tokens = [3,1,4,1,5,9,2,6,5]\nWIDTH = 4\nfor start in range(len(tokens)-WIDTH):\n    x = tokens[start:start+WIDTH]\n    y = tokens[start+1:start+WIDTH+1]\n    print(f\"{x} predicts {y}\")\n    assert x[1:] == y[:-1]\n",
+    "pdf": "docs/lesson_03_training_data.pdf"
+  },
+  {
+    "id": 4,
+    "title": "Weights, Logits, Softmax and Sampling",
+    "group": "Foundations & Bigram",
+    "concept": "Each bigram row holds next-token logits for one current token. Softmax normalizes the row, and sampling draws from that distribution.",
+    "task": "Set the largest logit to 7. Compare its observed count before and after.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\nimport random\nfrom collections import Counter\nrng = random.Random(7)\nlabels = list(\"abc\")\nlogits_after_a = [0.0, 2.0, 0.7]\np = softmax(logits_after_a)\nprint(\"Probabilities:\", [round(x,3) for x in p])\nprint(\"Sample counts:\", Counter(rng.choices(labels,weights=p,k=1000)))\n",
+    "pdf": "docs/lesson_04_bigram.pdf"
+  },
+  {
+    "id": 5,
+    "title": "Cross-Entropy Loss",
+    "group": "Foundations & Bigram",
+    "concept": "Cross-entropy for a known next token is its negative log probability. Confidently assigning weight to the wrong token costs more than being uncertain.",
+    "task": "Move the correct class from index 1 to index 0. Which distribution wins now?",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ntarget = 1\nfor logits in ([0,0,0], [0,3,0], [3,0,0], [1000,1003,1000]):\n    print(f\"{logits!s:20} loss {xent(logits,target):.4f}\")\n",
+    "pdf": "docs/lesson_05_loss.pdf"
+  },
+  {
+    "id": 6,
+    "title": "Backpropagation",
+    "group": "Foundations & Bigram",
+    "concept": "Backpropagation applies the chain rule from the loss through every operation. A finite difference lets us check the derivative independently.",
+    "task": "Change X or the target and check that the two gradient estimates still agree.",
+    "code": "X, W, B, target = 3.0, 0.8, -0.4, 1.0\ndef loss(w):\n    return (w*X+B-target)**2\nanalytic = 2*(W*X+B-target)*X\neps = 1e-5\nnumeric = (loss(W+eps)-loss(W-eps))/(2*eps)\nprint(\"Chain rule:\", analytic)\nprint(\"Finite difference:\", numeric)\nassert abs(analytic-numeric) < 1e-7\n",
+    "pdf": "docs/lesson_06_backpropagation.pdf"
+  },
+  {
+    "id": 7,
+    "title": "Gradient Descent",
+    "group": "Foundations & Bigram",
+    "concept": "Gradient descent subtracts a scaled slope. Too big a learning rate can send the parameter bouncing past the minimum.",
+    "task": "Change RATE from 0.2 to 1.1 and compare the loss trajectory.",
+    "code": "RATE = 0.2\nw = -2.0\nfor step in range(9):\n    print(step, f\"w={w:.3f}\", f\"loss={(w-4)**2:.3f}\")\n    w -= RATE * 2*(w-4)\n",
+    "pdf": "docs/lesson_07_gradient_descent.pdf"
+  },
+  {
+    "id": 8,
+    "title": "The Training Loop",
+    "group": "Foundations & Bigram",
+    "concept": "A training loop alternates next-token predictions, loss measurement and weight updates over the same examples.",
+    "task": "Try a less predictable training string. Does loss fall as far?",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef train_bigram(text, steps=18, rate=0.4):\n    vocab = sorted(set(text))\n    idx = {ch:i for i,ch in enumerate(vocab)}\n    pairs = [(idx[a],idx[b]) for a,b in zip(text,text[1:])]\n    matrix = [[0.0]*len(vocab) for _ in vocab]\n    history = []\n    for _ in range(steps):\n        total = 0\n        for source,target in pairs:\n            row = matrix[source]\n            total += xent(row,target)\n            p = softmax(row)\n            for j in range(len(row)):\n                row[j] -= rate*(p[j] - (j==target))\n        history.append(total/len(pairs))\n    return vocab,matrix,history\n\nTEXT = \"red blue red blue red blue \"\nvocab, matrix, history = train_bigram(TEXT)\nprint(\"Vocab:\", vocab)\nfor epoch in (0, 2, 5, len(history)-1):\n    print(f\"Epoch {epoch+1:2}: loss {history[epoch]:.3f}\")\nrow = matrix[vocab.index(\"r\")]\nprint(\"Most probable after r:\", vocab[max(range(len(row)),key=row.__getitem__)])\n",
+    "pdf": "docs/lesson_08_train_bigram.pdf"
+  },
+  {
+    "id": 9,
+    "title": "Saving, Loading and Inference",
+    "group": "Foundations & Bigram",
+    "concept": "A checkpoint packages learned weights with the vocabulary that interprets them. This tiny checkpoint stays in memory rather than requiring a file.",
+    "task": "Change seed and use the loaded weights to predict a different continuation.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef train_bigram(text, steps=18, rate=0.4):\n    vocab = sorted(set(text))\n    idx = {ch:i for i,ch in enumerate(vocab)}\n    pairs = [(idx[a],idx[b]) for a,b in zip(text,text[1:])]\n    matrix = [[0.0]*len(vocab) for _ in vocab]\n    history = []\n    for _ in range(steps):\n        total = 0\n        for source,target in pairs:\n            row = matrix[source]\n            total += xent(row,target)\n            p = softmax(row)\n            for j in range(len(row)):\n                row[j] -= rate*(p[j] - (j==target))\n        history.append(total/len(pairs))\n    return vocab,matrix,history\n\nimport json\nvocab,matrix,_ = train_bigram(\"carpet carpark carpet \")\nsaved = json.dumps({\"vocab\": vocab, \"weights\": matrix})\nrestored = json.loads(saved)\nseed = \"c\"\nrow = restored[\"weights\"][restored[\"vocab\"].index(seed)]\nj = max(range(len(row)),key=row.__getitem__)\nprint(\"Checkpoint bytes:\", len(saved.encode()))\nprint(seed, \"predicts\", restored[\"vocab\"][j])\nassert matrix == restored[\"weights\"]\n",
+    "pdf": "docs/lesson_09_inference.pdf"
+  },
+  {
+    "id": 10,
+    "title": "Autoregressive Text Generation and Streaming",
+    "group": "Foundations & Bigram",
+    "concept": "Autoregressive generation feeds every sampled token back into the model. The initial token and the random seed both shape the result.",
+    "task": "Change the generator seed or number of steps; compare the text streams.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef train_bigram(text, steps=18, rate=0.4):\n    vocab = sorted(set(text))\n    idx = {ch:i for i,ch in enumerate(vocab)}\n    pairs = [(idx[a],idx[b]) for a,b in zip(text,text[1:])]\n    matrix = [[0.0]*len(vocab) for _ in vocab]\n    history = []\n    for _ in range(steps):\n        total = 0\n        for source,target in pairs:\n            row = matrix[source]\n            total += xent(row,target)\n            p = softmax(row)\n            for j in range(len(row)):\n                row[j] -= rate*(p[j] - (j==target))\n        history.append(total/len(pairs))\n    return vocab,matrix,history\n\nimport random\nvocab,matrix,_ = train_bigram(\"night train, bright rain. \"*4)\nrng = random.Random(3)\ntext = \"n\"\nfor step in range(25):\n    row = matrix[vocab.index(text[-1])]\n    next_token = rng.choices(vocab,weights=softmax(row),k=1)[0]\n    text += next_token\n    if step in (4,9,14,19,24):\n        print(f\"{step+1:2} new tokens: {text}\")\n",
+    "pdf": "docs/lesson_10_generation.pdf"
+  },
+  {
+    "id": 11,
+    "title": "Token Embeddings",
+    "group": "Embeddings",
+    "concept": "Embeddings replace discrete token IDs with trainable vectors. Repeated token IDs look up exactly the same row.",
+    "task": "Change the list of IDs and check which output vectors repeat.",
+    "code": "table = [[0.2, -0.3, 0.8], [0.7, 0.1, -0.1], [-0.2, 0.4, 0.3]]\nids = [2,0,2,1]\nfor i in ids:\n    print(i, \"→\", table[i])\n",
+    "pdf": "docs/lesson_11_embeddings.pdf"
+  },
+  {
+    "id": 12,
+    "title": "Linear Layers, Weights and Biases",
+    "group": "Embeddings",
+    "concept": "A linear layer produces one weighted sum per output unit. A bias shifts the output even for zero input.",
+    "task": "Zero the input, then swap the biases. Explain why the output moves.",
+    "code": "def dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\ninputs = [2.0, -1.0]\nW = [[0.5, 0.2], [-0.1, 0.8], [0.0, 1.0]]\nb = [0.1, 0.3, -0.2]\nprint(\"Wx+b:\", rnd(linear(inputs,W,b)))\nprint(\"Output with zero input:\", rnd(linear([0,0],W,b)))\n",
+    "pdf": "docs/lesson_12_linear_layer.pdf"
+  },
+  {
+    "id": 13,
+    "title": "Training Multiple Parameter Sets",
+    "group": "Embeddings",
+    "concept": "An embedding model learns two matrices: the input lookup E and the output projection W. Both gradients must be computed using pre-update weights.",
+    "task": "Set the rate to 0.0. Confirm that both parameter sets stay fixed.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\nimport random\n\nclass TinyModel:\n    def __init__(self, size, width=3):\n        rng = random.Random(1)\n        self.E = [[rng.uniform(-0.5,0.5) for _ in range(width)] for _ in range(size)]\n        self.W = [[rng.uniform(-0.5,0.5) for _ in range(width)] for _ in range(size)]\n        self.b = [0.0]*size\n\n    def logits(self,i):\n        return linear(self.E[i],self.W,self.b)\n\n    def update(self,i,j,rate=0.2):\n        x = self.E[i]\n        logits = self.logits(i)\n        p = softmax(logits)\n        g = [q-(k==j) for k,q in enumerate(p)]\n        de = [sum(g[k]*self.W[k][u] for k in range(len(p))) for u in range(len(x))]\n        for k in range(len(p)):\n            for u in range(len(x)):\n                self.W[k][u] -= rate*g[k]*x[u]\n            self.b[k] -= rate*g[k]\n        for u in range(len(x)):\n            x[u] -= rate*de[u]\n        return xent(logits,j)\n\ndef train(text,width=3,steps=20):\n    vocab = sorted(set(text))\n    ids = [vocab.index(ch) for ch in text]\n    model = TinyModel(len(vocab),width)\n    for _ in range(steps):\n        for a,b in zip(ids,ids[1:]):\n            model.update(a,b)\n    return vocab, model\n\nmodel = TinyModel(size=3,width=2)\nprint(\"Embedding before:\", rnd(model.E[0]))\nprint(\"Projection before:\", rnd(model.W[1]))\nloss = model.update(0,1,rate=0.3)\nprint(\"Loss:\", round(loss,3))\nprint(\"Embedding after:\", rnd(model.E[0]))\nprint(\"Projection after:\", rnd(model.W[1]))\n",
+    "pdf": "docs/lesson_13_embedding_training.pdf"
+  },
+  {
+    "id": 14,
+    "title": "Reusable Models, SGD and Full Training",
+    "group": "Embeddings",
+    "concept": "An SGD update can be reused for every token pair. The same model can train against arbitrary token sequences when given vocabulary IDs.",
+    "task": "Try width=1 or fewer steps and compare the predicted next-token distribution.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\nimport random\n\nclass TinyModel:\n    def __init__(self, size, width=3):\n        rng = random.Random(1)\n        self.E = [[rng.uniform(-0.5,0.5) for _ in range(width)] for _ in range(size)]\n        self.W = [[rng.uniform(-0.5,0.5) for _ in range(width)] for _ in range(size)]\n        self.b = [0.0]*size\n\n    def logits(self,i):\n        return linear(self.E[i],self.W,self.b)\n\n    def update(self,i,j,rate=0.2):\n        x = self.E[i]\n        logits = self.logits(i)\n        p = softmax(logits)\n        g = [q-(k==j) for k,q in enumerate(p)]\n        de = [sum(g[k]*self.W[k][u] for k in range(len(p))) for u in range(len(x))]\n        for k in range(len(p)):\n            for u in range(len(x)):\n                self.W[k][u] -= rate*g[k]*x[u]\n            self.b[k] -= rate*g[k]\n        for u in range(len(x)):\n            x[u] -= rate*de[u]\n        return xent(logits,j)\n\ndef train(text,width=3,steps=20):\n    vocab = sorted(set(text))\n    ids = [vocab.index(ch) for ch in text]\n    model = TinyModel(len(vocab),width)\n    for _ in range(steps):\n        for a,b in zip(ids,ids[1:]):\n            model.update(a,b)\n    return vocab, model\n\nvocab,model = train(\"abacabacabac\", width=3, steps=25)\nfor i,ch in enumerate(vocab):\n    print(ch, \"→\", dict(zip(vocab,rnd(softmax(model.logits(i))))))\n",
+    "pdf": "docs/lesson_14_embedding_model.pdf"
+  },
+  {
+    "id": 15,
+    "title": "Saving and Testing the Embedding Model",
+    "group": "Embeddings",
+    "concept": "Inference only needs a vocabulary and the forward pass. Reloading a checkpoint should reproduce identical logits for the same input.",
+    "task": "Change seed from a to b and check the round-trip assertion.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\nimport random\n\nclass TinyModel:\n    def __init__(self, size, width=3):\n        rng = random.Random(1)\n        self.E = [[rng.uniform(-0.5,0.5) for _ in range(width)] for _ in range(size)]\n        self.W = [[rng.uniform(-0.5,0.5) for _ in range(width)] for _ in range(size)]\n        self.b = [0.0]*size\n\n    def logits(self,i):\n        return linear(self.E[i],self.W,self.b)\n\n    def update(self,i,j,rate=0.2):\n        x = self.E[i]\n        logits = self.logits(i)\n        p = softmax(logits)\n        g = [q-(k==j) for k,q in enumerate(p)]\n        de = [sum(g[k]*self.W[k][u] for k in range(len(p))) for u in range(len(x))]\n        for k in range(len(p)):\n            for u in range(len(x)):\n                self.W[k][u] -= rate*g[k]*x[u]\n            self.b[k] -= rate*g[k]\n        for u in range(len(x)):\n            x[u] -= rate*de[u]\n        return xent(logits,j)\n\ndef train(text,width=3,steps=20):\n    vocab = sorted(set(text))\n    ids = [vocab.index(ch) for ch in text]\n    model = TinyModel(len(vocab),width)\n    for _ in range(steps):\n        for a,b in zip(ids,ids[1:]):\n            model.update(a,b)\n    return vocab, model\n\nimport json\nvocab,model = train(\"abacabacabac\")\npayload = json.loads(json.dumps({\"E\":model.E,\"W\":model.W,\"b\":model.b,\"vocab\":vocab}))\nseed = \"a\"\ni = payload[\"vocab\"].index(seed)\nlogits = linear(payload[\"E\"][i],payload[\"W\"],payload[\"b\"])\nassert logits == model.logits(i)\nprint(\"Reloaded logits:\", rnd(logits))\nprint(\"Best continuation:\", vocab[max(range(len(vocab)),key=logits.__getitem__)])\n",
+    "pdf": "docs/lesson_15_embedding_inference.pdf"
+  },
+  {
+    "id": 16,
+    "title": "Positional Embeddings",
+    "group": "Embeddings",
+    "concept": "Adding a positional vector encodes where a token appears. Otherwise identical word embeddings have no positional signal on their own.",
+    "task": "Swap the first and last token. Compare the representations at the same positions.",
+    "code": "def dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\ntokens = [\"cat\",\"and\",\"cat\"]\nword = {\"cat\":[0.5,0.3],\"and\":[-0.4,0.2]}\nposition = [[0.0,1.0],[0.4,0.9],[0.8,0.4]]\nfor i,token in enumerate(tokens):\n    print(i, token, rnd(addvec(word[token],position[i])))\n",
+    "pdf": "docs/lesson_16_positional_embeddings.pdf"
+  },
+  {
+    "id": 17,
+    "title": "Context Window",
+    "group": "Self-Attention",
+    "concept": "A context window limits which prefix tokens the model can use. On longer sequences, old tokens fall out of view.",
+    "task": "Change the window to 2 and find the first output that loses the token 'blue'.",
+    "code": "WIDTH = 4\ntokens = \"the blue bird sat on a tall branch\".split()\nfor i,token in enumerate(tokens):\n    print(token, \"sees\", tokens[max(0,i-WIDTH+1):i+1])\n",
+    "pdf": "docs/lesson_17_context_window.pdf"
+  },
+  {
+    "id": 18,
+    "title": "Context Aggregation",
+    "group": "Self-Attention",
+    "concept": "A running prefix mean aggregates a context without looking forward. This baseline weights all the visible positions equally.",
+    "task": "Replace the third value with 20 and identify the first prefix mean it changes.",
+    "code": "values = [1,5,9,2,8]\ntotal = 0\nfor i,value in enumerate(values):\n    total += value\n    print(\"Prefix\",values[:i+1],\"mean\",round(total/(i+1),3))\n",
+    "pdf": "docs/lesson_18_context_aggregation.pdf"
+  },
+  {
+    "id": 19,
+    "title": "Dot Product and Similarity",
+    "group": "Self-Attention",
+    "concept": "A dot product rewards both alignment and magnitude; cosine similarity divides out magnitude to isolate direction.",
+    "task": "Scale the key [2, 0] by 10. Which metric changes?",
+    "code": "def dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\nimport math\nq = [1,0]\nfor k in ([2,0],[1,1],[0,2],[-1,0]):\n    cos = dot(q,k)/(math.sqrt(dot(q,q))*math.sqrt(dot(k,k)))\n    print(k,\"dot\",dot(q,k),\"cosine\",round(cos,3))\n",
+    "pdf": "docs/lesson_19_dot_product.pdf"
+  },
+  {
+    "id": 20,
+    "title": "Query, Key and Value",
+    "group": "Self-Attention",
+    "concept": "A query asks what to look for, keys describe what is available, and values contain the information that will be mixed.",
+    "task": "Change the query projection matrix; observe which key becomes most relevant.",
+    "code": "def dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\nembeddings = [[1.0,0.0],[0.0,1.0],[1.0,1.0]]\nWq = [[1,0],[0,2]]\nWk = [[1,0],[0,1]]\nWv = [[0,1],[2,0]]\nquery = linear(embeddings[1],Wq)\nfor emb in embeddings:\n    key, val = linear(emb,Wk),linear(emb,Wv)\n    print(\"key:\",key,\"value:\",val,\"match:\",dot(query,key))\n",
+    "pdf": "docs/lesson_20_query_key_value.pdf"
+  },
+  {
+    "id": 21,
+    "title": "Attention Scores",
+    "group": "Self-Attention",
+    "concept": "Softmax turns compatibility scores into attention weights. Their weighted sum routes information from value vectors.",
+    "task": "Change the query from [1,0] to [0,1] and explain the shift in its output.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\ndef attention(q,keys,values,visible=None,scale=True):\n    allowed = list(range(len(keys))) if visible is None else list(visible)\n    logits = [dot(q,keys[i])/(math.sqrt(len(q)) if scale else 1) for i in allowed]\n    weights = softmax(logits)\n    mix = [sum(w*values[i][j] for w,i in zip(weights,allowed))\n           for j in range(len(values[0]))]\n    return weights,mix\n\nkeys = [[1,0],[0,1],[1,1]]\nvals = [[10,0],[0,10],[1,1]]\nweights,mix = attention([1,0],keys,vals)\nprint(\"Weights:\", rnd(weights), \"| sum:\", round(sum(weights),3))\nprint(\"Value mixture:\", rnd(mix))\n",
+    "pdf": "docs/lesson_21_attention_scores.pdf"
+  },
+  {
+    "id": 22,
+    "title": "Causal Masking",
+    "group": "Self-Attention",
+    "concept": "A causal mask excludes all future keys before softmax. Each output can see its own token and only earlier tokens.",
+    "task": "Set POSITION to 0 and confirm only one value has nonzero weight.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\ndef attention(q,keys,values,visible=None,scale=True):\n    allowed = list(range(len(keys))) if visible is None else list(visible)\n    logits = [dot(q,keys[i])/(math.sqrt(len(q)) if scale else 1) for i in allowed]\n    weights = softmax(logits)\n    mix = [sum(w*values[i][j] for w,i in zip(weights,allowed))\n           for j in range(len(values[0]))]\n    return weights,mix\n\nPOSITION = 1\nq = [1,1]\nk = [[1,0],[0,1],[5,5],[9,9]]\nv = [[1,0],[0,1],[30,30],[90,90]]\nfor label,visible in [(\"unmasked\",None),(\"causal\",range(POSITION+1))]:\n    p,y = attention(q,k,v,visible)\n    print(label,\"weights\",rnd(p+[0]*(len(k)-len(p))),\"output\",rnd(y))\n",
+    "pdf": "docs/lesson_22_causal_masking.pdf"
+  },
+  {
+    "id": 23,
+    "title": "Scaled Dot-Product Attention",
+    "group": "Self-Attention",
+    "concept": "As head dimension grows, unscaled dot products can spread out and saturate softmax. Dividing scores by the square root of head width tempers that effect.",
+    "task": "Increase WIDTH and compare the attention weights with and without scaling.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\ndef attention(q,keys,values,visible=None,scale=True):\n    allowed = list(range(len(keys))) if visible is None else list(visible)\n    logits = [dot(q,keys[i])/(math.sqrt(len(q)) if scale else 1) for i in allowed]\n    weights = softmax(logits)\n    mix = [sum(w*values[i][j] for w,i in zip(weights,allowed))\n           for j in range(len(values[0]))]\n    return weights,mix\n\nWIDTH = 32\nq = [1]*WIDTH\nk = [[1]*WIDTH, [0.8]*WIDTH, [0.6]*WIDTH]\nv = [[1],[2],[3]]\nfor scale in (False,True):\n    p,y = attention(q,k,v,scale=scale)\n    print(\"scaled:\",scale,\"weights:\",rnd(p),\"output:\",rnd(y))\n",
+    "pdf": "docs/lesson_23_scaled_attention.pdf"
+  },
+  {
+    "id": 24,
+    "title": "Multi-Head Attention",
+    "group": "Self-Attention",
+    "concept": "Multiple attention heads can route different signals at the same position. Here the two heads concatenate separate two-value mixtures.",
+    "task": "Swap head B's query coordinates, then compare the two sets of weights.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\ndef attention(q,keys,values,visible=None,scale=True):\n    allowed = list(range(len(keys))) if visible is None else list(visible)\n    logits = [dot(q,keys[i])/(math.sqrt(len(q)) if scale else 1) for i in allowed]\n    weights = softmax(logits)\n    mix = [sum(w*values[i][j] for w,i in zip(weights,allowed))\n           for j in range(len(values[0]))]\n    return weights,mix\n\nkeys = [[2,0],[0,2],[1,1]]\nvalues = [[5,0],[0,5],[2,2]]\nwa,a = attention([1,0],keys,values,range(3))\nwb,b = attention([0,1],keys,values,range(3))\nprint(\"Head A:\",rnd(wa),\"Head B:\",rnd(wb))\nprint(\"Concatenated:\",rnd(a+b))\n",
+    "pdf": "docs/lesson_24_multi_head_attention.pdf"
+  },
+  {
+    "id": 25,
+    "title": "Feed-Forward Neural Networks",
+    "group": "Transformer Architecture",
+    "concept": "The position-wise feed-forward network widens each vector, applies a nonlinearity, then projects back to model width. It doesn't mix sequence positions.",
+    "task": "Set both hidden biases to large negative values and see which features survive ReLU.",
+    "code": "def dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\nx = [1.0,-2.0]\nhidden = linear(x,[[1,0],[0,1],[1,-1]],[0.2,0.1,0])\nactive = [max(0,z) for z in hidden]\nout = linear(active,[[1,0,0.5],[0,1,-0.5]])\nprint(\"Hidden:\",rnd(hidden),\"ReLU:\",rnd(active),\"Output:\",rnd(out))\n",
+    "pdf": "docs/lesson_25_feed_forward.pdf"
+  },
+  {
+    "id": 26,
+    "title": "Activation Functions: ReLU and GELU",
+    "group": "Transformer Architecture",
+    "concept": "ReLU cuts negative values to zero. GELU softly gates inputs, retaining a small negative response near zero.",
+    "task": "Add values very close to zero and compare their negative outputs.",
+    "code": "import math\ndef gelu(x):\n    return x*(1+math.erf(x/math.sqrt(2)))/2\nfor x in [-3,-1,-0.2,0,0.2,1,3]:\n    print(f\"{x:5g}  ReLU={max(0,x):.4f}  GELU={gelu(x):.4f}\")\n",
+    "pdf": "docs/lesson_26_activations.pdf"
+  },
+  {
+    "id": 27,
+    "title": "Residual Connections",
+    "group": "Transformer Architecture",
+    "concept": "Residual paths add a sublayer's update to its input. A zero update lets the representation pass through unchanged.",
+    "task": "Set UPDATE_WEIGHT to 0; verify the block then acts like the identity.",
+    "code": "def dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\nx = [1,-2,0.5]\nUPDATE_WEIGHT = 0.25\nresidual = [UPDATE_WEIGHT*max(0,z) for z in x]\nprint(\"input \",x)\nprint(\"update\",residual)\nprint(\"result\",addvec(x,residual))\n",
+    "pdf": "docs/lesson_27_residual_connections.pdf"
+  },
+  {
+    "id": 28,
+    "title": "Layer Normalization",
+    "group": "Transformer Architecture",
+    "concept": "Layer normalization rescales features within one token. Epsilon keeps constant vectors well-defined.",
+    "task": "Add the same offset to every element of V and compare the normalized values.",
+    "code": "def norm(x, eps=1e-5):\n    mu=sum(x)/len(x)\n    var=sum((u-mu)**2 for u in x)/len(x)\n    return [(u-mu)/(var+eps)**0.5 for u in x]\n\nV = [2,5,1,8]\nn = norm(V)\nprint(\"Normalized:\", [round(x,4) for x in n])\nprint(\"Normalized mean:\", round(sum(n)/len(n),6))\nprint(\"Constant input:\",norm([5,5,5,5]))\n",
+    "pdf": "docs/lesson_28_layer_normalization.pdf"
+  },
+  {
+    "id": 29,
+    "title": "Dropout",
+    "group": "Transformer Architecture",
+    "concept": "Dropout randomly masks features at training time and rescales survivors to keep the expected activation unchanged. Evaluation leaves the inputs alone.",
+    "task": "Increase DROP from 0.4 to 0.8. What happens to an individual draw and to its average?",
+    "code": "import random\nrng = random.Random(11)\nDROP = 0.4\nx = [1.0,2.0,3.0,4.0]\ndef forward(training):\n    if not training:\n        return x.copy()\n    return [0.0 if rng.random()<DROP else v/(1-DROP) for v in x]\nprint(\"Training samples:\",[forward(True) for _ in range(3)])\nmeans = [sum(r)/2000 for r in zip(*(forward(True) for _ in range(2000)))]\nprint(\"Mean:\",[round(v,2) for v in means],\"Evaluation:\",forward(False))\n",
+    "pdf": "docs/lesson_29_dropout.pdf"
+  },
+  {
+    "id": 30,
+    "title": "Building a Transformer Block",
+    "group": "Transformer Architecture",
+    "concept": "This compact pre-norm decoder adds a causal attention update and a position-wise feed-forward update. Fixed toy weights keep the mechanics visible.",
+    "task": "Change only the last input vector. Check that the first block output does not change.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\ndef attention(q,keys,values,visible=None,scale=True):\n    allowed = list(range(len(keys))) if visible is None else list(visible)\n    logits = [dot(q,keys[i])/(math.sqrt(len(q)) if scale else 1) for i in allowed]\n    weights = softmax(logits)\n    mix = [sum(w*values[i][j] for w,i in zip(weights,allowed))\n           for j in range(len(values[0]))]\n    return weights,mix\n\ndef norm(x, eps=1e-5):\n    mu=sum(x)/len(x)\n    var=sum((u-mu)**2 for u in x)/len(x)\n    return [(u-mu)/(var+eps)**0.5 for u in x]\n\ndef block(seq, strength=0.35):\n    # Untrained toy decoder: identity Q/K/V and a tiny fixed-width FFN.\n    z = [norm(x) for x in seq]\n    attended = []\n    for i,q in enumerate(z):\n        _, mixed = attention(q,z,z,range(i+1))\n        attended.append(addvec(seq[i],[strength*v for v in mixed]))\n    result = []\n    for old in attended:\n        h = norm(old)\n        widened = h + [sum(h), h[0]-h[-1]]\n        active = [max(0,u) for u in widened]\n        update = [strength*(active[j]-0.2*active[-1]) for j in range(len(old))]\n        result.append(addvec(old,update))\n    return result\n\nseq = [[1,2,0],[0,3,1],[-1,0,3]]\nfor x,y in zip(seq,block(seq)):\n    print(\"input\",x,\"output\",rnd(y))\naltered = seq[:-1]+[[100,0,-100]]\nassert block(altered)[:2] == block(seq)[:2]\n",
+    "pdf": "docs/lesson_30_transformer_block.pdf"
+  },
+  {
+    "id": 31,
+    "title": "Stacking Transformer Blocks",
+    "group": "Transformer Architecture",
+    "concept": "Stacking blocks composes causal context processing. The representations change at each depth, but a future token still cannot inform an earlier one.",
+    "task": "Set depth to 1 and 4. Compare how far the final vector moves from the original.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\ndef attention(q,keys,values,visible=None,scale=True):\n    allowed = list(range(len(keys))) if visible is None else list(visible)\n    logits = [dot(q,keys[i])/(math.sqrt(len(q)) if scale else 1) for i in allowed]\n    weights = softmax(logits)\n    mix = [sum(w*values[i][j] for w,i in zip(weights,allowed))\n           for j in range(len(values[0]))]\n    return weights,mix\n\ndef norm(x, eps=1e-5):\n    mu=sum(x)/len(x)\n    var=sum((u-mu)**2 for u in x)/len(x)\n    return [(u-mu)/(var+eps)**0.5 for u in x]\n\ndef block(seq, strength=0.35):\n    # Untrained toy decoder: identity Q/K/V and a tiny fixed-width FFN.\n    z = [norm(x) for x in seq]\n    attended = []\n    for i,q in enumerate(z):\n        _, mixed = attention(q,z,z,range(i+1))\n        attended.append(addvec(seq[i],[strength*v for v in mixed]))\n    result = []\n    for old in attended:\n        h = norm(old)\n        widened = h + [sum(h), h[0]-h[-1]]\n        active = [max(0,u) for u in widened]\n        update = [strength*(active[j]-0.2*active[-1]) for j in range(len(old))]\n        result.append(addvec(old,update))\n    return result\n\ndepth = 3\nseq = [[1,2,0],[0,3,1],[-1,0,3]]\nprint(\"Layer 0:\",rnd(seq[-1]))\nfor i in range(depth):\n    seq = block(seq,strength=0.15+i*0.1)\n    print(f\"Layer {i+1}:\",rnd(seq[-1]))\n",
+    "pdf": "docs/lesson_31_stacking_blocks.pdf"
+  },
+  {
+    "id": 32,
+    "title": "Building Our GPT Model",
+    "group": "Transformer Architecture",
+    "concept": "A decoder-only model maps token and position representations through causal blocks and projects to one logit per vocabulary item. This is an untrained toy, not the full PyTorch model.",
+    "task": "Try prefixes 'aab' and 'bab'. Compare next-token distributions with the same last character.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\ndef attention(q,keys,values,visible=None,scale=True):\n    allowed = list(range(len(keys))) if visible is None else list(visible)\n    logits = [dot(q,keys[i])/(math.sqrt(len(q)) if scale else 1) for i in allowed]\n    weights = softmax(logits)\n    mix = [sum(w*values[i][j] for w,i in zip(weights,allowed))\n           for j in range(len(values[0]))]\n    return weights,mix\n\ndef norm(x, eps=1e-5):\n    mu=sum(x)/len(x)\n    var=sum((u-mu)**2 for u in x)/len(x)\n    return [(u-mu)/(var+eps)**0.5 for u in x]\n\ndef block(seq, strength=0.35):\n    # Untrained toy decoder: identity Q/K/V and a tiny fixed-width FFN.\n    z = [norm(x) for x in seq]\n    attended = []\n    for i,q in enumerate(z):\n        _, mixed = attention(q,z,z,range(i+1))\n        attended.append(addvec(seq[i],[strength*v for v in mixed]))\n    result = []\n    for old in attended:\n        h = norm(old)\n        widened = h + [sum(h), h[0]-h[-1]]\n        active = [max(0,u) for u in widened]\n        update = [strength*(active[j]-0.2*active[-1]) for j in range(len(old))]\n        result.append(addvec(old,update))\n    return result\n\nimport random\nVOCAB = \"abc \"\nRNG = random.Random(8)\nEMBED = [[RNG.uniform(-0.7,0.7) for _ in range(3)] for _ in VOCAB]\nHEAD = [[RNG.uniform(-0.3,0.3) for _ in range(3)] for _ in VOCAB]\n\ndef features(prefix, width=5):\n    seq = [addvec(EMBED[VOCAB.index(ch)],[0.12*i,0.07*i,-0.04*i])\n           for i,ch in enumerate(prefix[-width:])]\n    return norm(block(block(seq))[-1])\n\ndef logits(prefix, head=HEAD):\n    return linear(features(prefix),head)\n\nfor prefix in (\"aab\",\"bab\",\"bbc\"):\n    print(prefix,\"→\",dict(zip(VOCAB,rnd(softmax(logits(prefix))))))\n",
+    "pdf": "docs/lesson_32_gpt_model.pdf"
+  },
+  {
+    "id": 33,
+    "title": "Training and Generating Text with GPT",
+    "group": "Transformer Architecture",
+    "concept": "This browser-sized training demo freezes the toy decoder and learns its output projection on next-token loss. Full GPT training would backpropagate through the decoder too.",
+    "task": "Change the corpus or rate. Compare initial and final losses and inspect the generated pattern.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\ndef attention(q,keys,values,visible=None,scale=True):\n    allowed = list(range(len(keys))) if visible is None else list(visible)\n    logits = [dot(q,keys[i])/(math.sqrt(len(q)) if scale else 1) for i in allowed]\n    weights = softmax(logits)\n    mix = [sum(w*values[i][j] for w,i in zip(weights,allowed))\n           for j in range(len(values[0]))]\n    return weights,mix\n\ndef norm(x, eps=1e-5):\n    mu=sum(x)/len(x)\n    var=sum((u-mu)**2 for u in x)/len(x)\n    return [(u-mu)/(var+eps)**0.5 for u in x]\n\ndef block(seq, strength=0.35):\n    # Untrained toy decoder: identity Q/K/V and a tiny fixed-width FFN.\n    z = [norm(x) for x in seq]\n    attended = []\n    for i,q in enumerate(z):\n        _, mixed = attention(q,z,z,range(i+1))\n        attended.append(addvec(seq[i],[strength*v for v in mixed]))\n    result = []\n    for old in attended:\n        h = norm(old)\n        widened = h + [sum(h), h[0]-h[-1]]\n        active = [max(0,u) for u in widened]\n        update = [strength*(active[j]-0.2*active[-1]) for j in range(len(old))]\n        result.append(addvec(old,update))\n    return result\n\nimport random\nVOCAB = \"abc \"\nRNG = random.Random(8)\nEMBED = [[RNG.uniform(-0.7,0.7) for _ in range(3)] for _ in VOCAB]\nHEAD = [[RNG.uniform(-0.3,0.3) for _ in range(3)] for _ in VOCAB]\n\ndef features(prefix, width=5):\n    seq = [addvec(EMBED[VOCAB.index(ch)],[0.12*i,0.07*i,-0.04*i])\n           for i,ch in enumerate(prefix[-width:])]\n    return norm(block(block(seq))[-1])\n\ndef logits(prefix, head=HEAD):\n    return linear(features(prefix),head)\n\ncorpus = \"abc abc abc aba abc \" * 2\nexamples = [(features(corpus[:i]),VOCAB.index(ch))\n            for i,ch in enumerate(corpus) if i]\nhead = [row.copy() for row in HEAD]\nrate = 0.2\ndef average_loss():\n    return sum(xent(linear(x,head),t) for x,t in examples)/len(examples)\nprint(\"Before:\",round(average_loss(),3))\nfor step in range(25):\n    for x,t in examples:\n        p = softmax(linear(x,head))\n        for k,row in enumerate(head):\n            for u,v in enumerate(x):\n                row[u] -= rate*(p[k]-(k==t))*v\nprint(\"After:\",round(average_loss(),3))\ngenerations = \"a\"\nfor i in range(35):\n    p = softmax(logits(generations,head))\n    generations += RNG.choices(VOCAB,p,k=1)[0]\nprint(generations)\n",
+    "pdf": "docs/lesson_33_train_gpt.pdf"
+  },
+  {
+    "id": 34,
+    "title": "Working with Real Datasets",
+    "group": "Training & Applications",
+    "concept": "Normalizing and chunking a corpus determine which patterns the model can learn. Use a tiny deliberately messy inline corpus in place of a network dataset.",
+    "task": "Change WIDTH or preserve line breaks and compare the resulting examples.",
+    "code": "import re\nDOCUMENTS = [\"  COLD air, warm tea.\\n\", \"Warm tea; cold AIR.\", \"Cold wind • warm coat.\"]\nWIDTH = 12\nnormalized = [\" \".join(d.lower().split()) for d in DOCUMENTS]\ncorpus = \"\\n\".join(normalized)\nprint(\"Units:\",sorted(set(corpus)))\nfor i in range(0,len(corpus)-WIDTH,WIDTH):\n    print(repr(corpus[i:i+WIDTH]),\"→\",repr(corpus[i+1:i+WIDTH+1]))\n",
+    "pdf": "docs/lesson_34_datasets.pdf"
+  },
+  {
+    "id": 35,
+    "title": "Training and Validation Splits",
+    "group": "Training & Applications",
+    "concept": "Hold out complete documents before forming windows. Randomly dividing overlapping windows can leak nearly identical samples into both splits.",
+    "task": "Change the split point to 3. Check that no document ID appears on both sides.",
+    "code": "docs = [\"tea tastes good\",\"ice melts fast\",\"stars shine\",\"rain falls\"]\ncutoff = 2\ntrain_docs = list(enumerate(docs))[:cutoff]\nvalid_docs = list(enumerate(docs))[cutoff:]\nassert set(i for i,_ in train_docs).isdisjoint(i for i,_ in valid_docs)\nprint(\"Train document IDs:\",[i for i,_ in train_docs])\nprint(\"Validation document IDs:\",[i for i,_ in valid_docs])\nprint(\"Train example:\",train_docs[0][1][:5], \"→\",train_docs[0][1][1:6])\n",
+    "pdf": "docs/lesson_35_validation_split.pdf"
+  },
+  {
+    "id": 36,
+    "title": "Batch Training",
+    "group": "Training & Applications",
+    "concept": "A batch averages gradients from several examples before a single update. Its size changes gradient noise and the number of updates per epoch.",
+    "task": "Run with BATCH_SIZE=1 and then 6. Compare the number of updates and fitted slope.",
+    "code": "examples = [(x,2*x+1) for x in (-2,-1,0,1,2,3)]\nBATCH_SIZE = 3\nw,b = 0.0,0.0\nupdates = 0\nfor epoch in range(10):\n    for i in range(0,len(examples),BATCH_SIZE):\n        batch = examples[i:i+BATCH_SIZE]\n        errors = [(x,w*x+b-y) for x,y in batch]\n        w -= 0.15*sum(e*x for x,e in errors)/len(batch)\n        b -= 0.15*sum(e for x,e in errors)/len(batch)\n        updates += 1\nprint(\"w:\",round(w,3),\"b:\",round(b,3),\"updates:\",updates)\n",
+    "pdf": "docs/lesson_36_batch_training.pdf"
+  },
+  {
+    "id": 37,
+    "title": "Adam and AdamW Optimizers",
+    "group": "Training & Applications",
+    "concept": "Adam adapts each update using running means of gradients and squared gradients. AdamW applies weight decay separately instead of mixing it into those moments.",
+    "task": "Set DECAY to zero and compare the curves. Both methods should coincide when there is no decay.",
+    "code": "import math\nDECAY = 0.1\ndef fit(decoupled):\n    w,m,v = 0.0,0.0,0.0\n    for t in range(1,81):\n        gradient = 2*(w-3) + (0 if decoupled else DECAY*w)\n        m = 0.9*m+0.1*gradient\n        v = 0.999*v+0.001*gradient**2\n        update = (m/(1-0.9**t))/(math.sqrt(v/(1-0.999**t))+1e-8)\n        w -= 0.05*(update+(DECAY*w if decoupled else 0))\n        if t in (1,20,80):\n            print(t,round(w,3),round((w-3)**2,3))\nprint(\"Adam with L2:\"); fit(False)\nprint(\"AdamW:\"); fit(True)\n",
+    "pdf": "docs/lesson_37_adamw.pdf"
+  },
+  {
+    "id": 38,
+    "title": "GPU Acceleration and Dataset Training",
+    "group": "Training & Applications",
+    "concept": "Accelerators gain throughput by processing batches of operations together. This CPU-only browser lab models chunked dataset training; it does not measure GPU or run CUDA/MPS. The linked lesson covers those devices.",
+    "task": "Try larger and smaller batches. Count the updates needed to process the same number of windows.",
+    "code": "import math\nrows = [i%7-3 for i in range(120)]\nBATCH_SIZE = 12\nweight = 0.0\nupdates = 0\nfor epoch in range(3):\n    for i in range(0,len(rows),BATCH_SIZE):\n        batch = rows[i:i+BATCH_SIZE]\n        weight -= 0.04*sum(x*(weight*x-(1.5*x)) for x in batch)/len(batch)\n        updates += 1\nprint(\"Device: local CPU / WebAssembly\")\nprint(\"Rows:\",len(rows),\"Updates:\",updates,\"Final weight:\",round(weight,3))\n",
+    "pdf": "docs/lesson_38_gpu_training.pdf"
+  },
+  {
+    "id": 39,
+    "title": "Advanced Tokenization: Byte-Pair Encoding",
+    "group": "Training & Applications",
+    "concept": "Byte-pair encoding repeatedly merges a frequent neighboring pair. Iterating learns tokens that may represent several UTF-8 bytes.",
+    "task": "Change MERGES or repeat another word. Inspect which byte pieces become single tokens.",
+    "code": "from collections import Counter\ncorpus = \"café café cake café\"\nMERGES = 5\nvocabulary = {i:bytes([i]) for i in range(256)}\ndata = list(corpus.encode(\"utf-8\"))\nfor rank in range(MERGES):\n    counts = Counter(zip(data,data[1:]))\n    if not counts:\n        break\n    pair,count = counts.most_common(1)[0]\n    if count<2:\n        break\n    new = 256+rank\n    vocabulary[new] = vocabulary[pair[0]]+vocabulary[pair[1]]\n    result = []\n    i = 0\n    while i<len(data):\n        if tuple(data[i:i+2])==pair:\n            result.append(new)\n            i += 2\n        else:\n            result.append(data[i])\n            i += 1\n    data = result\n    print(\"Merged:\",vocabulary[new],\"count:\",count)\ndecoded = b\"\".join(vocabulary[t] for t in data).decode()\nprint(\"IDs:\",data,\"Round trip:\",decoded)\nassert decoded == corpus\n",
+    "pdf": "docs/lesson_39_bpe.pdf"
+  },
+  {
+    "id": 40,
+    "title": "Hyperparameters and Model Scaling",
+    "group": "Training & Applications",
+    "concept": "Increasing width can expand an embedding model's capacity but also its parameter count. Changing one hyperparameter at a time makes comparisons interpretable.",
+    "task": "Adjust the widths or number of epochs and inspect both loss and total parameter count.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\nimport random\n\nclass TinyModel:\n    def __init__(self, size, width=3):\n        rng = random.Random(1)\n        self.E = [[rng.uniform(-0.5,0.5) for _ in range(width)] for _ in range(size)]\n        self.W = [[rng.uniform(-0.5,0.5) for _ in range(width)] for _ in range(size)]\n        self.b = [0.0]*size\n\n    def logits(self,i):\n        return linear(self.E[i],self.W,self.b)\n\n    def update(self,i,j,rate=0.2):\n        x = self.E[i]\n        logits = self.logits(i)\n        p = softmax(logits)\n        g = [q-(k==j) for k,q in enumerate(p)]\n        de = [sum(g[k]*self.W[k][u] for k in range(len(p))) for u in range(len(x))]\n        for k in range(len(p)):\n            for u in range(len(x)):\n                self.W[k][u] -= rate*g[k]*x[u]\n            self.b[k] -= rate*g[k]\n        for u in range(len(x)):\n            x[u] -= rate*de[u]\n        return xent(logits,j)\n\ndef train(text,width=3,steps=20):\n    vocab = sorted(set(text))\n    ids = [vocab.index(ch) for ch in text]\n    model = TinyModel(len(vocab),width)\n    for _ in range(steps):\n        for a,b in zip(ids,ids[1:]):\n            model.update(a,b)\n    return vocab, model\n\ntext = \"salt sand salt sea \" * 3\nfor width in [1,3,7]:\n    vocab,model = train(text,width=width,steps=14)\n    loss = sum(xent(model.logits(vocab.index(a)),vocab.index(b))\n               for a,b in zip(text,text[1:]))/(len(text)-1)\n    params = 2*len(vocab)*width+len(vocab)\n    print(f\"width {width}: {params} params; training loss {loss:.3f}\")\n",
+    "pdf": "docs/lesson_40_model_scaling.pdf"
+  },
+  {
+    "id": 41,
+    "title": "Temperature, Top-K and Top-P Sampling",
+    "group": "Training & Applications",
+    "concept": "Temperature rescales logits; top-k keeps a fixed number of choices; top-p keeps the shortest ranked prefix that covers a probability budget.",
+    "task": "Try TEMPERATURE=2 or TOP_P=.6 and inspect the tokens that survive.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef dot(a,b):\n    return sum(x*y for x,y in zip(a,b))\n\ndef linear(x, rows, biases=None):\n    if biases is None:\n        biases = [0]*len(rows)\n    return [dot(x,row)+bias for row,bias in zip(rows,biases)]\n\ndef addvec(a,b):\n    return [x+y for x,y in zip(a,b)]\n\ndef rnd(v):\n    return [round(x,3) for x in v]\n\nimport random\nlogits = [3.0,2.0,1.4,0.2,-1.0]\nunits = list(\"ABCDE\")\nTEMPERATURE, TOP_K, TOP_P = 0.8,4,0.9\norder = sorted(range(len(logits)),key=lambda i:logits[i],reverse=True)[:TOP_K]\np = softmax([logits[i]/TEMPERATURE for i in order])\nn,total = 0,0.0\nwhile n<len(p) and total<TOP_P:\n    total += p[n]\n    n += 1\nkeep = [units[i] for i in order[:n]]\nprint(\"Kept:\",keep,\"weights:\",rnd([w/total for w in p[:n]]))\nprint(\"Samples:\",random.Random(5).choices(keep,p[:n],k=16))\n",
+    "pdf": "docs/lesson_41_sampling.pdf"
+  },
+  {
+    "id": 42,
+    "title": "Model Evaluation and Overfitting",
+    "group": "Training & Applications",
+    "concept": "A model can improve on training examples while degrading on held-out data. Track both losses; perplexity is exponentiated mean loss.",
+    "task": "Change CHECKS or make validation transitions match training and compare the curves.",
+    "code": "import math\n\ndef softmax(logits):\n    peak = max(logits)\n    scaled = [math.exp(x - peak) for x in logits]\n    return [x / sum(scaled) for x in scaled]\n\ndef xent(logits, target):\n    peak = max(logits)\n    logsumexp = peak + math.log(sum(math.exp(x - peak) for x in logits))\n    return logsumexp - logits[target]\n\ndef train_bigram(text, steps=18, rate=0.4):\n    vocab = sorted(set(text))\n    idx = {ch:i for i,ch in enumerate(vocab)}\n    pairs = [(idx[a],idx[b]) for a,b in zip(text,text[1:])]\n    matrix = [[0.0]*len(vocab) for _ in vocab]\n    history = []\n    for _ in range(steps):\n        total = 0\n        for source,target in pairs:\n            row = matrix[source]\n            total += xent(row,target)\n            p = softmax(row)\n            for j in range(len(row)):\n                row[j] -= rate*(p[j] - (j==target))\n        history.append(total/len(pairs))\n    return vocab,matrix,history\n\nimport math\nTRAIN = \"abcabcabcabcabc\"\nVALID = \"acbacbacb\"\nCHECKS = (1,3,8,24)\nfor steps in CHECKS:\n    vocab,matrix,history = train_bigram(TRAIN,steps=steps)\n    losses = [xent(matrix[vocab.index(a)],vocab.index(b)) for a,b in zip(VALID,VALID[1:])]\n    validation = sum(losses)/len(losses)\n    print(steps,\"train\",round(history[-1],3),\"validation\",round(validation,3),\n          \"val perplexity\",round(math.exp(validation),2))\n",
+    "pdf": "docs/lesson_42_model_evaluation.pdf"
+  },
+  {
+    "id": 43,
+    "title": "Instruction Fine-Tuning",
+    "group": "Training & Applications",
+    "concept": "Instruction tuning steers continuations toward an answer format. This toy masked-loss lookup trains on answer tokens only, not on prompt tokens or a large model.",
+    "task": "Change one training answer and see what the model predicts when conditioned on that prompt.",
+    "code": "from collections import Counter, defaultdict\nsamples = [(\"colour of snow\",\"white\"),(\"colour of grass\",\"green\"),(\"colour of coal\",\"black\")]\ntransitions = defaultdict(Counter)\nfor prompt,answer in samples:\n    # Only answer tokens and end-of-answer are supervision targets.\n    answer = answer.split()+[\"<END>\"]\n    for i,target in enumerate(answer):\n        transitions[prompt,tuple(answer[:i])][target] += 1\nprompt = \"colour of grass\"\nprefix = []\nwhile transitions[prompt,tuple(prefix)]:\n    token,count = transitions[prompt,tuple(prefix)].most_common(1)[0]\n    print(\"next:\",token,\"count:\",count)\n    if token == \"<END>\":\n        break\n    prefix.append(token)\n",
+    "pdf": "docs/lesson_43_instruction_tuning.pdf"
+  },
+  {
+    "id": 44,
+    "title": "Building a Chat Interface",
+    "group": "Training & Applications",
+    "concept": "A chat wrapper serializes roles, collects only the response, and handles unknown prompts. This browser toy retrieves known examples; it is not a general-purpose assistant.",
+    "task": "Change USER_TEXT to 'What is a token?' and then an unrelated question to test the fallback.",
+    "code": "dialogues = {\n    \"what is a token?\":\"A unit of text represented by an integer.\",\n    \"what is attention?\":\"A weighted mixture of value vectors.\",\n}\nUSER_TEXT = \"What is attention?\"\nprompt = f\"<user>\\n{USER_TEXT}\\n<assistant>\\n\"\nprint(\"Serialized conversation:\")\nprint(prompt)\nkey = \" \".join(USER_TEXT.lower().split())\nresponse = dialogues.get(key,\"This small demo has not learned that question.\")\nprint(\"Assistant:\",response)\n",
+    "pdf": "docs/lesson_44_chat_interface.pdf"
+  }
+]
