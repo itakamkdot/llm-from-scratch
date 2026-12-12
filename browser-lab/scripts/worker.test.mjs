@@ -8,6 +8,8 @@ test('lesson page has the WebContainer isolation headers and live controls', asy
   assert.equal(r.status,200);
   assert.equal(r.headers.get('cross-origin-opener-policy'),'same-origin');
   assert.equal(r.headers.get('cross-origin-embedder-policy'),'require-corp');
+  // StackBlitz's cross-origin bootstrap needs the referring site origin.
+  assert.equal(r.headers.get('referrer-policy'),'strict-origin-when-cross-origin');
   assert.match(await r.text(), /Run Python/);
 });
 test('course endpoint has all 44 lessons and both runtime modes are present',async()=>{
