@@ -3,22 +3,20 @@ import assert from 'node:assert/strict';
 import app from '../dist/server/index.js';
 
 const request=(path,init)=>app.fetch(new Request('https://example.test'+path,init));
-test('lesson page has the WebContainer isolation headers and live controls', async()=>{
+test('lesson page has a direct Python run button and no runtime selector', async()=>{
   const r=await request('/');
   assert.equal(r.status,200);
-  assert.equal(r.headers.get('cross-origin-opener-policy'),'same-origin');
-  assert.equal(r.headers.get('cross-origin-embedder-policy'),'require-corp');
-  // StackBlitz's cross-origin bootstrap needs the referring site origin.
-  assert.equal(r.headers.get('referrer-policy'),'strict-origin-when-cross-origin');
   assert.match(await r.text(), /Run Python/);
+  assert.doesNotMatch(await (await request('/')).text(), /WebContainer|id="mode"/);
 });
-test('course endpoint has all 44 lessons and both runtime modes are present',async()=>{
+test('all 44 lessons use the browser worker, with no alternate runner',async()=>{
   const c=await (await request('/course.json')).json();
   assert.equal(c.length,44);
   assert.equal(c[43].id,44);
   const js=await (await request('/app.mjs')).text();
-  assert.match(js,/WebContainer\.boot/);
   assert.match(js,/new Worker\('\/python-worker.js'\)/);
+  assert.doesNotMatch(js,/WebContainer|stackblitz|run-in-container/);
+  assert.equal((await request('/run-in-container.mjs')).status,404);
 });
 test('unsupported routes and methods do not execute code',async()=>{
   assert.equal((await request('/nonexistent')).status,404);

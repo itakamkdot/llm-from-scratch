@@ -1,5 +1,5 @@
 import { readFile, mkdir, writeFile, copyFile } from 'node:fs/promises';
-const names=['index.html','style.css','app.mjs','python-worker.js','run-in-container.mjs','course.json'];
+const names=['index.html','style.css','app.mjs','python-worker.js','course.json'];
 const values=await Promise.all(names.map(n=>readFile(n==='course.json'?n:'web/'+n,'utf8')));
 const course=JSON.parse(values.at(-1));
 if (course.length!==44 || !course.every((l,i)=>l.id===i+1 && ['title','group','concept','task','code','pdf'].every(k=>typeof l[k]==='string'&&l[k]) && /^docs\/lesson_[\w-]+\.pdf$/.test(l.pdf))) {

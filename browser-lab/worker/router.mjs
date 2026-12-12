@@ -5,13 +5,10 @@ export default {
   fetch(request) {
     const url = new URL(request.url);
     const path = url.pathname;
-    const isolation = url.searchParams.get('isolation')==='credentialless'?'credentialless':'require-corp';
     const headers = new Headers({
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': isolation,
       'Cross-Origin-Resource-Policy': 'same-origin',
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'strict-origin-when-cross-origin'
+      'Referrer-Policy': 'no-referrer'
     });
     if (!['GET','HEAD'].includes(request.method)) {
       headers.set('Allow', 'GET, HEAD');
