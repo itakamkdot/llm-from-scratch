@@ -1,12 +1,16 @@
 const $=id=>document.getElementById(id);
 const editor=$('editor'), output=$('output'), status=$('status');
 const upstream='https://github.com/javixeneize/llm-from-scratch';
+const revision='b1e7d3f19f41df1c6e437c73a015fd6d97c00386';
+const raw='https://raw.githubusercontent.com/javixeneize/llm-from-scratch/'+revision+'/';
+const upstreamCode=new Map();
+let fetchController, displayedSource=null;
 const errorText=e=>e instanceof Error?e.message:String(e);
 function readLocal(key,fallback){
-  try{return JSON.parse(localStorage.getItem('llm-lab:'+key))??fallback;}catch{return fallback;}
+  try{return JSON.parse(localStorage.getItem('llm-original-v1:'+key))??fallback;}catch{return fallback;}
 }
 function writeLocal(key,value){
-  try{localStorage.setItem('llm-lab:'+key,JSON.stringify(value));}catch{}
+  try{localStorage.setItem('llm-original-v1:'+key,JSON.stringify(value));}catch{}
 }
 let completed=new Set(readLocal('complete',[]));
 let drafts=readLocal('drafts',{});
@@ -22,7 +26,7 @@ function print(text){
   output.scrollTop=output.scrollHeight;
 }
 function choice(){
-  return Number(location.hash.match(/^#lesson-(\d+)$/)?.[1])||readLocal('selected',1);
+  return Number(location.hash.match(/^#lesson-(\d+)$/)?.[1])||readLocal('selected',2);
 }
 const hash=n=>'#lesson-'+String(n).padStart(2,'0');
 function rebuild(){
@@ -41,28 +45,67 @@ function rebuild(){
     nav.append(link);count++;
   }
   if(!count){const p=document.createElement('p');p.textContent='No matching lessons.';nav.append(p);}
-  const n=course.filter(l=>completed.has(l.id)).length;
-  $('tally').textContent=n+' / '+course.length;
-  $('progress').max=course.length||44;
+  const runnable=course.filter(l=>l.runnable);
+  const n=runnable.filter(l=>completed.has(l.id)).length;
+  $('tally').textContent=n+' / '+runnable.length+' runnable';
+  $('progress').max=runnable.length||2;
   $('progress').value=n;
 }
-function show(id){
+async function show(id){
   stopRun(false);
+  fetchController?.abort();
+  const controller=new AbortController();
+  fetchController=controller;
   current=course.find(l=>l.id===id)||course[0];
+  displayedSource=null;
   if(!current)return;
-  const n=current.id, number=String(n).padStart(2,'0');
+  const lesson=current, n=lesson.id, number=String(n).padStart(2,'0');
   writeLocal('selected',n);
-  $('crumb').textContent='LESSON '+number+' / '+course.length+' · '+current.group.toUpperCase();
-  $('title').textContent=current.title;
-  $('concept').textContent=current.concept;
-  $('exercise').textContent=current.task;
-  $('pdf').href=upstream+'/blob/main/'+current.pdf;
-  $('filename').textContent='lesson_'+number+'.py';
-  editor.value=drafts[n]??current.code;
-  output.textContent='Run the code to see its output here.';
+  $('crumb').textContent='LESSON '+number+' / '+course.length+' · '+lesson.group.toUpperCase();
+  $('title').textContent=lesson.title;
+  $('concept').textContent='Source: the unmodified Python file from the original course.';
+  $('compatibility').textContent=lesson.runnable?'Runs in this browser':'Read only · requires PyTorch';
+  $('exercise').textContent=lesson.runnable
+    ?'Run the original file as-is, or edit it and use Reset code to restore the original.'
+    :'This file uses PyTorch, which is not available in this browser runner. You can read the original code and PDF; execution is disabled.';
+  $('pdf').href=upstream+'/blob/'+revision+'/'+lesson.pdf;
+  $('source').href=upstream+'/blob/'+revision+'/'+lesson.source;
+  $('filename').textContent=lesson.source.split('/').at(-1);
+  editor.value='';
+  editor.placeholder='Loading the original file from GitHub…';
+  editor.readOnly=true;
+  output.textContent=lesson.runnable?'Run the original file to see its output here.':'This lesson is not runnable with the browser Python worker.';
   $('prev').disabled=n<=1;
   $('next').disabled=n>=course.length;
-  $('run').disabled=false;setStatus('Ready');rebuild();
+  $('run').disabled=true;
+  $('reset').disabled=true;
+  setStatus('Loading source…');
+  rebuild();
+  try {
+    let code=upstreamCode.get(n);
+    if(code===undefined){
+      const request=await fetch(raw+lesson.source,{
+        credentials:'omit',
+        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])
+      });
+      if(!request.ok)throw new Error('GitHub returned '+request.status+'.');
+      code=await request.text();
+      upstreamCode.set(n,code);
+    }
+    if(fetchController!==controller)return;
+    displayedSource=code;
+    editor.placeholder='';
+    editor.value=lesson.runnable?(drafts[n]??code):code;
+    editor.readOnly=!lesson.runnable;
+    $('run').disabled=!lesson.runnable;
+    $('reset').disabled=!lesson.runnable;
+    setStatus(lesson.runnable?'Ready':'Read only');
+  }catch(e){
+    if(fetchController!==controller)return;
+    editor.placeholder='Could not load the original file.';
+    setStatus('Source unavailable');
+    output.textContent='Could not load the original file from GitHub. Reload to retry, or follow the original Python link below.';
+  }
 }
 function navigate(id){
   if(narrow.matches)$('nav').open=false;
@@ -80,21 +123,21 @@ $('search').addEventListener('input',rebuild);
 $('prev').onclick=()=>navigate(current.id-1);
 $('next').onclick=()=>navigate(current.id+1);
 editor.addEventListener('input',()=>{
-  if(!current)return;
+  if(!current?.runnable||displayedSource===null)return;
   drafts[current.id]=editor.value;writeLocal('drafts',drafts);
 });
 editor.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();startRun();}
 });
 $('reset').onclick=()=>{
-  if(!current)return;
-  delete drafts[current.id];writeLocal('drafts',drafts);editor.value=current.code;
+  if(!current?.runnable||displayedSource===null)return;
+  delete drafts[current.id];writeLocal('drafts',drafts);editor.value=displayedSource;
 };
 $('stop').onclick=()=>stopRun(true);
 $('run').onclick=startRun;
 
 function busy(value){
-  $('run').disabled=value;
+  $('run').disabled=value||!current?.runnable||displayedSource===null;
   $('stop').disabled=!value;
 }
 function stopRun(showMessage){
@@ -105,7 +148,7 @@ function stopRun(showMessage){
   if(showMessage){print('\n[Stopped]\n');setStatus('Stopped');}
   busy(false);
 }
-function runWorker(job,code){
+function runWorker(job,code,filename){
   setStatus('Loading Python worker…');
   return new Promise(resolve=>{
     const w=new Worker('/python-worker.js');
@@ -119,11 +162,11 @@ function runWorker(job,code){
       if(data.type==='error')end(1,data.value);
     };
     w.onerror=e=>end(1,e.message||'The browser did not load the Python worker.');
-    w.postMessage({code});
+    w.postMessage({code,filename});
   });
 }
 async function startRun(){
-  if(active||!current)return;
+  if(active||!current?.runnable||displayedSource===null)return;
   const code=editor.value;
   const job={lesson:current.id};
   active=job;busy(true);output.textContent='';
@@ -131,7 +174,7 @@ async function startRun(){
     if(active===job){stopRun(false);print('\n[Run timed out]\n');setStatus('Timed out');}
   },90000);
   try{
-      const result=await runWorker(job,code);
+      const result=await runWorker(job,code,current.source.split('/').at(-1));
     if(active!==job)return;
     if(result.error)print(result.error+'\n');
     if(!output.textContent)print('(No output.)\n');

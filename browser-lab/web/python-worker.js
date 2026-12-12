@@ -9,7 +9,9 @@ self.onmessage = async ({ data }) => {
     self.postMessage({type:'ready'});
     py.setStdout({batched: value => self.postMessage({type:'output', value: value + '\n'})});
     py.setStderr({batched: value => self.postMessage({type:'output', value: value + '\n'})});
-    await py.runPythonAsync(data.code);
+    if (!/^lesson_(02_tokenizer|39_bpe)\.py$/.test(data.filename)) throw Error('This file is not runnable in this browser.');
+    py.FS.writeFile('/'+data.filename,data.code);
+    await py.runPythonAsync('import runpy\nrunpy.run_path('+JSON.stringify('/'+data.filename)+', run_name="__main__")');
     self.postMessage({type:'done', code:0});
   } catch (error) {
     self.postMessage({type:'error', value:String(error)});

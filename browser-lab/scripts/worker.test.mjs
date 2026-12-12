@@ -9,10 +9,12 @@ test('lesson page has a direct Python run button and no runtime selector', async
   assert.match(await r.text(), /Run Python/);
   assert.doesNotMatch(await (await request('/')).text(), /WebContainer|id="mode"/);
 });
-test('all 44 lessons use the browser worker, with no alternate runner',async()=>{
+test('only two original scripts are enabled and no example code is bundled',async()=>{
   const c=await (await request('/course.json')).json();
   assert.equal(c.length,44);
   assert.equal(c[43].id,44);
+  assert.deepEqual(c.filter(l=>l.runnable).map(l=>l.id),[2,39]);
+  assert.ok(c.every(l=>l.source.startsWith('lessons/')&&!Object.hasOwn(l,'code')));
   const js=await (await request('/app.mjs')).text();
   assert.match(js,/new Worker\('\/python-worker.js'\)/);
   assert.doesNotMatch(js,/WebContainer|stackblitz|run-in-container/);

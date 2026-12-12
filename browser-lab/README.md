@@ -1,15 +1,11 @@
 # LLM from Scratch Lab
 
-An independent, in-browser companion to [javixeneize/llm-from-scratch](https://github.com/javixeneize/llm-from-scratch). Its 44 original, Python-standard-library labs follow the upstream course topics and link to the author’s PDFs. It does not reproduce those PDFs, upstream source, data, weights, checkpoints, or native PyTorch training. The GPU lesson is a CPU-sized model of relevant performance tradeoffs; run the original course for CUDA/MPS.
+This browser viewer uses the original 44 Python scripts and PDF links from [javixeneize/llm-from-scratch](https://github.com/javixeneize/llm-from-scratch/tree/b1e7d3f19f41df1c6e437c73a015fd6d97c00386). Files are loaded directly from a pinned GitHub commit rather than copied into the app. There are no substitute examples.
 
-Choose a lesson, edit its Python, and click **Run Python**. A successful run marks the lesson complete. Drafts and progress are browser-local. The first run fetches the runtime; no packages or Python installation are required on the device. Pasting unfamiliar Python is not recommended.
+## Browser compatibility
 
-## Runtime
-
-Python runs in a dedicated Web Worker on the learner's device. The worker loads pinned Pyodide (CPython compiled to WebAssembly) from jsDelivr; it is the only execution backend. The first run needs an internet connection to load the runtime. The Pages Worker serves the course files and does not receive or execute learner code. There is no model API or analytics.
+Lessons 02 (character tokenizer) and 39 (byte-pair encoding) execute locally as Python scripts in a dedicated Web Worker using pinned Pyodide. The 42 lessons that depend on native PyTorch, directly or through a local module, display the original source and PDF but cannot be executed on this site. The original repository describes how to run them with PyTorch. The site does not send any code for server-side execution; user changes and runnable-lesson progress remain browser-local.
 
 ## Development
 
-Run `npm test` with Node 22+ and Python 3.10+. This builds and tests the Worker and smoke-tests the 44 Python starters. Run `npm run dev` after building and open http://localhost:8787. The `.openai/hosting.json` manifest is optional for local use and belongs to the deployer's own Sites project.
-
-This folder can be proposed as a self-contained upstream addition without modifying its existing Python examples, PDFs or installation instructions. The deployment project ID is not part of the proposed change.
+Run `npm test` with Node 22+ and Python 3.10+ to build the worker, validate the catalog and run route tests. Run `npm run dev` after building to preview. A Sites hosting manifest is optional for local use and belongs to the deployer's own site.

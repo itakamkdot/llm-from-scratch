@@ -1,19 +1,12 @@
-"""Smoke-test all editable Python starters in clean subprocesses."""
-from pathlib import Path
+"""Check that the catalog references only the pinned upstream course."""
 import json
-import subprocess
-import sys
-import tempfile
+import re
+from pathlib import Path
 
 course = json.loads(Path("course.json").read_text())
 assert [row["id"] for row in course] == list(range(1, 45))
-with tempfile.TemporaryDirectory() as cwd:
-    for lesson in course:
-        result = subprocess.run(
-            [sys.executable, "-I", "-c", lesson["code"]],
-            cwd=cwd, text=True, capture_output=True, timeout=10,
-            stdin=subprocess.DEVNULL,
-        )
-        if result.returncode or not result.stdout.strip():
-            raise SystemExit(f"Lesson {lesson['id']}: {result.stderr}")
-print("All 44 Python starters run and produce output.")
+assert [row["id"] for row in course if row["runnable"]] == [2, 39]
+for row in course:
+    assert "code" not in row
+    assert re.fullmatch(r"lessons/lesson_" + f"{row['id']:02}" + r"_\w+\.py", row["source"])
+print("44 upstream references; two enabled; no bundled lesson code.")
