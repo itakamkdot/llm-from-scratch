@@ -4,7 +4,30 @@ A practical, English-language course using Python and PyTorch. Start with a char
 
 **Current release:** lessons 01–44. Build a causal decoder-only GPT from scratch, then explore dataset training, BPE, evaluation and a toy instruction-tuned chat interface.
 
-## Setup
+## Run with GitHub Codespaces or locally
+
+[**Open in GitHub Codespaces**](https://codespaces.new/itakamkdot/llm-from-scratch?ref=main) · [GitHub Codespaces documentation](https://docs.github.com/en/codespaces/developing-in-a-codespace/creating-a-codespace-for-a-repository)
+
+1. Sign in to GitHub and create a codespace (or choose **Code → Codespaces → Create codespace on main** on the GitHub repo).
+2. Wait for the initial build to download the Python 3.12 image and CPU-only PyTorch dependencies. Open the integrated terminal and, from the repository root, run:
+
+   ```bash
+   python -m lessons.lesson_01_setup
+   ```
+
+3. Continue with the commands in the lesson tables below. Run prerequisite training lessons in the same codespace so later lessons can read the checkpoints left in `checkpoints/`. Stop the codespace when you're done to avoid using GitHub compute time.
+
+To use the **same container on your own machine**, install Docker and the [VS Code Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers), then run:
+
+```bash
+git clone https://github.com/itakamkdot/llm-from-scratch.git
+cd llm-from-scratch
+code .
+```
+
+In VS Code, run **Dev Containers: Reopen in Container** from the Command Palette. Use the same lesson commands. Codespaces runs on GitHub's machines; this Docker option runs on your machine. Both use CPU PyTorch; if you want native Apple MPS or CUDA, use the Python setup below instead.
+
+### Local Python without Docker
 
 ```bash
 python3 -m venv .venv

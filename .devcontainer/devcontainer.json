@@ -1,0 +1,14 @@
+{
+  "name": "LLM from Scratch (Python 3.12 / PyTorch CPU)",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"],
+      "settings": { "python.defaultInterpreterPath": "/opt/llm-course/bin/python" }
+    },
+    "codespaces": {
+      "openFiles": ["README.md", "lessons/lesson_01_setup.py"]
+    }
+  }
+}
